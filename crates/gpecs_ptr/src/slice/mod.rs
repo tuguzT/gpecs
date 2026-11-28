@@ -1,5 +1,6 @@
 pub use self::{
     prim::CoreSlicePtrsAtIndex,
+    subslice::{ConstSubslicePtr, MutSubslicePtr, NonNullSubslicePtr},
     traits::{
         ConstPtr, ConstSlicePtrAtIndex, MutPtr, MutSlicePtrAtIndex, NonNullPtr,
         NonNullSlicePtrAtIndex, PtrsItem, SlicePtrAtIndex, SlicePtrsAtIndex,
@@ -7,4 +8,5 @@ pub use self::{
 };
 
 mod prim;
+mod subslice;
 mod traits;

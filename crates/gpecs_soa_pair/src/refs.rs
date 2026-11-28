@@ -2,6 +2,7 @@ use core::{
     cmp,
     fmt::{self, Debug},
     hash::{self, Hash},
+    marker::PhantomData,
 };
 
 use gpecs_ptr::slice::{ConstPtr, NonNullSlicePtrAtIndex};
@@ -14,12 +15,12 @@ use crate::{KeyValueNonNullPtrs, KeyValuePtrs};
 
 pub struct KeyValueRefs<'ctx, 'a, K, V, P = *const K>
 where
-    K: 'a,
     V: Soa<'a> + ?Sized,
     P: NonNullSlicePtrAtIndex<Item = K>,
 {
     key: P,
     value: wrapper::Refs<'ctx, 'a, V>,
+    marker: PhantomData<&'a K>,
 }
 
 impl<'ctx, 'a, K, V, P> KeyValueRefs<'ctx, 'a, K, V, P>
@@ -36,12 +37,13 @@ where
     #[inline]
     pub unsafe fn from_parts(key: P, value: Refs<'ctx, 'a, V>) -> Self {
         let value = wrapper::Refs::new(value);
-        Self { key, value }
+        let marker = PhantomData;
+        Self { key, value, marker }
     }
 
     #[inline]
     pub fn into_parts(self) -> (&'a K, Refs<'ctx, 'a, V>) {
-        let Self { key, value } = self;
+        let Self { key, value, .. } = self;
 
         let key = unsafe { key.as_ref() };
         (key, value.into_inner())
@@ -52,7 +54,7 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValuePtrs<'ctx, K, V, ConstPtr<P::Ptrs>> {
-        let Self { key, value } = self;
+        let Self { key, value, .. } = self;
 
         let key = key.cast_const();
         let value = context.refs_as_ptrs(value.into_inner());
@@ -64,7 +66,7 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValueNonNullPtrs<'ctx, K, V, P> {
-        let Self { key, value } = self;
+        let Self { key, value, .. } = self;
 
         let value = context.refs_as_nonnull_ptrs(value.into_inner());
         KeyValueNonNullPtrs::new(key, value)
@@ -79,7 +81,7 @@ where
     for<'ctx, 'a> Refs<'ctx, 'a, V>: Debug,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self { key, value } = self;
+        let Self { key, value, .. } = self;
 
         let key = unsafe { key.as_ref() };
         f.debug_struct("KeyValueRefs")
@@ -97,7 +99,7 @@ where
     for<'ctx, 'a> Refs<'ctx, 'a, V>: PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
-        let Self { key, value } = self;
+        let Self { key, value, .. } = self;
 
         let key = unsafe { key.as_ref() };
         let other_key = unsafe { other.key.as_ref() };
@@ -124,7 +126,7 @@ where
     for<'ctx, 'a> Refs<'ctx, 'a, V>: PartialOrd,
 {
     fn partial_cmp(&self, other: &Self) -> Option<cmp::Ordering> {
-        let Self { key, value } = self;
+        let Self { key, value, .. } = self;
 
         let key = unsafe { key.as_ref() };
         let other_key = unsafe { other.key.as_ref() };
@@ -142,7 +144,7 @@ where
     for<'ctx, 'a> Refs<'ctx, 'a, V>: Ord,
 {
     fn cmp(&self, other: &Self) -> cmp::Ordering {
-        let Self { key, value } = self;
+        let Self { key, value, .. } = self;
 
         let key = unsafe { key.as_ref() };
         let other_key = unsafe { other.key.as_ref() };
@@ -160,7 +162,7 @@ where
     for<'ctx, 'a> Refs<'ctx, 'a, V>: Hash,
 {
     fn hash<H: hash::Hasher>(&self, state: &mut H) {
-        let Self { key, value } = self;
+        let Self { key, value, .. } = self;
 
         let key = unsafe { key.as_ref() };
         (key, value).hash(state);
@@ -175,10 +177,14 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { key, ref value } = *self;
+        let Self {
+            key,
+            marker,
+            ref value,
+        } = *self;
 
         let value = value.clone();
-        Self { key, value }
+        Self { key, value, marker }
     }
 }
 

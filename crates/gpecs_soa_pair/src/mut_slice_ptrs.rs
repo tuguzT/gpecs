@@ -2,10 +2,10 @@ use core::{
     cmp,
     fmt::{self, Debug},
     hash::{self, Hash},
-    mem, ptr,
+    mem,
 };
 
-use gpecs_ptr::slice::{ConstPtr, MutSlicePtrAtIndex, NonNullPtr};
+use gpecs_ptr::slice::{ConstPtr, MutSlicePtrAtIndex, MutSubslicePtr, NonNullPtr};
 use gpecs_soa::{
     traits::{SliceMutPtrs, Soa, SoaContext, SoaRaw, SoaRawContext},
     wrapper,
@@ -18,8 +18,7 @@ where
     V: SoaRaw + ?Sized,
     P: MutSlicePtrAtIndex<Item = K>,
 {
-    key: P,
-    len: usize,
+    keys: MutSubslicePtr<P>,
     values: wrapper::SliceMutPtrs<'ctx, V>,
 }
 
@@ -41,9 +40,8 @@ where
 
     #[inline]
     pub unsafe fn from_parts(keys: *mut [K], values: SliceMutPtrs<'ctx, V>) -> Self {
-        let key = unsafe { P::from_parts(keys, 0) };
-        let len = keys.len();
-        unsafe { Self::from_raw_parts(key, len, values) }
+        let keys = MutSubslicePtr::new(keys);
+        unsafe { Self::from_raw_parts(keys, values) }
     }
 
     #[inline]
@@ -53,34 +51,33 @@ where
         len: usize,
     ) -> Self {
         let (key, value) = ptrs.into_parts();
+        let keys = unsafe { MutSubslicePtr::from_parts(key, len) };
         let values = context.mut_slice_ptrs_from_raw_parts(value, len);
-        unsafe { Self::from_raw_parts(key, len, values) }
+        unsafe { Self::from_raw_parts(keys, values) }
     }
 
     #[inline]
-    pub unsafe fn from_raw_parts(key: P, len: usize, values: SliceMutPtrs<'ctx, V>) -> Self {
+    pub unsafe fn from_raw_parts(keys: MutSubslicePtr<P>, values: SliceMutPtrs<'ctx, V>) -> Self {
         let values = wrapper::SliceMutPtrs::new(values);
-        Self { key, len, values }
+        Self { keys, values }
     }
 
     #[inline]
     pub fn into_parts(self) -> (*mut [K], SliceMutPtrs<'ctx, V>) {
-        let Self { key, len, values } = self;
+        let Self { keys, values } = self;
+        (keys.as_mut_items(), values.into_inner())
+    }
 
-        let keys = ptr::slice_from_raw_parts_mut(key.as_mut_ptr(), len);
+    #[inline]
+    pub fn into_raw_parts(self) -> (MutSubslicePtr<P>, SliceMutPtrs<'ctx, V>) {
+        let Self { keys, values } = self;
         (keys, values.into_inner())
     }
 
     #[inline]
-    pub fn into_raw_parts(self) -> (P, usize, SliceMutPtrs<'ctx, V>) {
-        let Self { key, len, values } = self;
-        (key, len, values.into_inner())
-    }
-
-    #[inline]
     pub fn len(&self) -> usize {
-        let Self { len, .. } = *self;
-        len
+        let Self { keys, .. } = self;
+        keys.len()
     }
 
     #[inline]
@@ -93,11 +90,11 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValueSlicePtrs<'ctx, K, V, ConstPtr<P::Ptrs>> {
-        let Self { key, len, values } = self;
+        let Self { keys, values } = self;
 
-        let key = key.cast_const();
+        let keys = keys.cast_const();
         let values = context.slice_ptrs_cast_const(values.into_inner());
-        unsafe { KeyValueSlicePtrs::from_raw_parts(key, len, values) }
+        unsafe { KeyValueSlicePtrs::from_raw_parts(keys, values) }
     }
 
     #[inline]
@@ -105,28 +102,29 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValuePtrs<'ctx, K, V, ConstPtr<P::Ptrs>> {
-        let Self { key, values, .. } = self;
+        let Self { keys, values } = self;
 
-        let key = key.cast_const();
+        let key = keys.as_ptr().cast_const();
         let value = context.mut_slice_ptrs_as_ptrs(values.into_inner());
         KeyValuePtrs::new(key, value)
     }
 
     #[inline]
     pub fn into_mut_ptrs(self, context: &'ctx V::Context) -> KeyValueMutPtrs<'ctx, K, V, P> {
-        let Self { key, values, .. } = self;
+        let Self { keys, values } = self;
 
+        let key = keys.as_ptr();
         let value = context.mut_slice_ptrs_as_mut_ptrs(values.into_inner());
         KeyValueMutPtrs::new(key, value)
     }
 
     #[inline]
     pub unsafe fn drop_in_place(self, context: &V::Context) {
-        let Self { key, len, values } = self;
+        let Self { keys, values } = self;
 
         if mem::needs_drop::<K>() {
-            for i in 0..len {
-                unsafe { key.add(i).drop_in_place() }
+            for i in 0..keys.len() {
+                unsafe { keys.as_ptr().add(i).drop_in_place() }
             }
         }
         unsafe { context.slices_drop_in_place(values.into_inner()) }
@@ -151,11 +149,11 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValueMutSlices<'ctx, 'a, K, V, NonNullPtr<P::Ptrs>> {
-        let Self { key, len, values } = self;
+        let Self { keys, values } = self;
 
-        let key = unsafe { key.cast_nonnull_unchecked() };
+        let keys = unsafe { keys.cast_nonnull_unchecked() };
         let values = unsafe { context.mut_slices_from_mut_slice_ptrs(values.into_inner()) };
-        unsafe { KeyValueMutSlices::from_raw_parts(key, len, values) }
+        unsafe { KeyValueMutSlices::from_raw_parts(keys, values) }
     }
 }
 
@@ -166,13 +164,9 @@ where
     for<'ctx> SliceMutPtrs<'ctx, V>: Debug,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self {
-            key,
-            len,
-            ref values,
-        } = *self;
+        let Self { keys, values } = self;
 
-        let keys = ptr::slice_from_raw_parts_mut(key.as_mut_ptr(), len);
+        let keys = keys.as_mut_items();
         f.debug_struct("KeyValueMutSlicePtrs")
             .field("keys", &keys)
             .field("values", values)
@@ -187,10 +181,10 @@ where
     for<'ctx> SliceMutPtrs<'ctx, V>: PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
-        let Self { key, len, values } = self;
+        let Self { keys, values } = self;
 
-        let other = (&other.key, &other.len, &other.values);
-        (key, len, values) == other
+        let other = (&other.keys, &other.values);
+        (keys, values) == other
     }
 }
 
@@ -209,10 +203,10 @@ where
     for<'ctx> SliceMutPtrs<'ctx, V>: PartialOrd,
 {
     fn partial_cmp(&self, other: &Self) -> Option<cmp::Ordering> {
-        let Self { key, len, values } = self;
+        let Self { keys, values } = self;
 
-        let other = (&other.key, &other.len, &other.values);
-        (key, len, values).partial_cmp(&other)
+        let other = (&other.keys, &other.values);
+        (keys, values).partial_cmp(&other)
     }
 }
 
@@ -223,10 +217,10 @@ where
     for<'ctx> SliceMutPtrs<'ctx, V>: Ord,
 {
     fn cmp(&self, other: &Self) -> cmp::Ordering {
-        let Self { key, len, values } = self;
+        let Self { keys, values } = self;
 
-        let other = (&other.key, &other.len, &other.values);
-        (key, len, values).cmp(&other)
+        let other = (&other.keys, &other.values);
+        (keys, values).cmp(&other)
     }
 }
 
@@ -237,8 +231,8 @@ where
     for<'ctx> SliceMutPtrs<'ctx, V>: Hash,
 {
     fn hash<H: hash::Hasher>(&self, state: &mut H) {
-        let Self { key, len, values } = self;
-        (key, len, values).hash(state);
+        let Self { keys, values } = self;
+        (keys, values).hash(state);
     }
 }
 
@@ -249,14 +243,10 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self {
-            key,
-            len,
-            ref values,
-        } = *self;
+        let Self { keys, ref values } = *self;
 
         let values = values.clone();
-        Self { key, len, values }
+        Self { keys, values }
     }
 }
 

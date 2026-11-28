@@ -2,10 +2,13 @@ use core::{
     cmp,
     fmt::{self, Debug},
     hash::{self, Hash},
+    marker::PhantomData,
     ptr::NonNull,
 };
 
-use gpecs_ptr::slice::{ConstPtr, ConstSlicePtrAtIndex, NonNullSlicePtrAtIndex};
+use gpecs_ptr::slice::{
+    ConstPtr, ConstSlicePtrAtIndex, NonNullSlicePtrAtIndex, NonNullSubslicePtr,
+};
 use gpecs_soa::{
     traits::{Slices, Soa, SoaContext, SoaOwned},
     wrapper,
@@ -15,13 +18,12 @@ use crate::{KeyValueNonNullPtrs, KeyValueNonNullSlicePtrs, KeyValuePtrs, KeyValu
 
 pub struct KeyValueSlices<'ctx, 'a, K, V, P = *const K>
 where
-    K: 'a,
     V: Soa<'a> + ?Sized,
     P: NonNullSlicePtrAtIndex<Item = K>,
 {
-    key: P,
-    len: usize,
+    keys: NonNullSubslicePtr<P>,
     values: wrapper::Slices<'ctx, 'a, V>,
+    marker: PhantomData<&'a [K]>,
 }
 
 impl<'ctx, 'a, K, V, P> KeyValueSlices<'ctx, 'a, K, V, P>
@@ -42,15 +44,17 @@ where
     #[inline]
     pub unsafe fn from_parts(keys: &'a [K], values: Slices<'ctx, 'a, V>) -> Self {
         let keys = NonNull::from_ref(keys);
-        let key = unsafe { P::from_parts(keys, 0) };
-        let len = keys.len();
-        unsafe { Self::from_raw_parts(key, len, values) }
+        let keys = NonNullSubslicePtr::new(keys);
+        unsafe { Self::from_raw_parts(keys, values) }
     }
 
     #[inline]
-    pub unsafe fn from_raw_parts(key: P, len: usize, values: Slices<'ctx, 'a, V>) -> Self {
-        let values = wrapper::Slices::new(values);
-        Self { key, len, values }
+    pub unsafe fn from_raw_parts(keys: NonNullSubslicePtr<P>, values: Slices<'ctx, 'a, V>) -> Self {
+        Self {
+            keys,
+            values: wrapper::Slices::new(values),
+            marker: PhantomData,
+        }
     }
 
     #[inline]
@@ -60,9 +64,9 @@ where
         len: usize,
     ) -> Self {
         let (key, values) = data.into_parts();
-        let key = unsafe { key.cast_nonnull_unchecked() };
+        let keys = unsafe { NonNullSubslicePtr::from_parts(key.cast_nonnull_unchecked(), len) };
         let values = unsafe { context.slices_from_raw_parts(values, len) };
-        unsafe { Self::from_raw_parts(key, len, values) }
+        unsafe { Self::from_raw_parts(keys, values) }
     }
 
     #[inline]
@@ -72,14 +76,15 @@ where
         len: usize,
     ) -> Self {
         let (key, values) = data.into_parts();
+        let keys = unsafe { NonNullSubslicePtr::from_parts(key, len) };
         let values = unsafe { context.slices_from_parts(values, len) };
-        unsafe { Self::from_raw_parts(key, len, values) }
+        unsafe { Self::from_raw_parts(keys, values) }
     }
 
     #[inline]
     pub fn len(&self) -> usize {
-        let Self { len, .. } = *self;
-        len
+        let Self { keys, .. } = self;
+        keys.len()
     }
 
     #[inline]
@@ -88,16 +93,16 @@ where
     }
 
     #[inline]
-    pub fn into_raw_parts(self) -> (P, usize, Slices<'ctx, 'a, V>) {
-        let Self { key, len, values } = self;
-        (key, len, values.into_inner())
+    pub fn into_raw_parts(self) -> (NonNullSubslicePtr<P>, Slices<'ctx, 'a, V>) {
+        let Self { keys, values, .. } = self;
+        (keys, values.into_inner())
     }
 
     #[inline]
     pub fn into_parts(self) -> (&'a [K], Slices<'ctx, 'a, V>) {
-        let Self { key, len, values } = self;
+        let Self { keys, values, .. } = self;
 
-        let keys = unsafe { Self::keys(key, len) };
+        let keys = unsafe { keys.as_items().as_ref() };
         (keys, values.into_inner())
     }
 
@@ -106,11 +111,11 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValueSlicePtrs<'ctx, K, V, ConstPtr<P::Ptrs>> {
-        let Self { key, len, values } = self;
+        let Self { keys, values, .. } = self;
 
-        let key = key.cast_const();
+        let keys = keys.cast_const();
         let values = context.slices_as_slice_ptrs(values.into_inner());
-        unsafe { KeyValueSlicePtrs::from_raw_parts(key, len, values) }
+        unsafe { KeyValueSlicePtrs::from_raw_parts(keys, values) }
     }
 
     #[inline]
@@ -118,10 +123,10 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValueNonNullSlicePtrs<'ctx, K, V, P> {
-        let Self { key, len, values } = self;
+        let Self { keys, values, .. } = self;
 
         let values = context.slices_as_nonnull_slice_ptrs(values.into_inner());
-        unsafe { KeyValueNonNullSlicePtrs::from_raw_parts(key, len, values) }
+        unsafe { KeyValueNonNullSlicePtrs::from_raw_parts(keys, values) }
     }
 
     #[inline]
@@ -129,9 +134,9 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValuePtrs<'ctx, K, V, ConstPtr<P::Ptrs>> {
-        let Self { key, values, .. } = self;
+        let Self { keys, values, .. } = self;
 
-        let key = key.cast_const();
+        let key = keys.as_ptr().cast_const();
         let values = context.slices_as_ptrs(values.into_inner());
         KeyValuePtrs::new(key, values)
     }
@@ -141,15 +146,11 @@ where
         self,
         context: &'ctx V::Context,
     ) -> KeyValueNonNullPtrs<'ctx, K, V, P> {
-        let Self { key, values, .. } = self;
+        let Self { keys, values, .. } = self;
 
+        let key = keys.as_ptr();
         let values = context.slices_as_nonnull_ptrs(values.into_inner());
         KeyValueNonNullPtrs::new(key, values)
-    }
-
-    unsafe fn keys<'b>(key: P, len: usize) -> &'b [K] {
-        let keys = NonNull::slice_from_raw_parts(key.as_ptr(), len);
-        unsafe { keys.as_ref() }
     }
 }
 
@@ -161,13 +162,9 @@ where
     for<'ctx, 'a> Slices<'ctx, 'a, V>: Debug,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self {
-            key,
-            len,
-            ref values,
-        } = *self;
+        let Self { keys, values, .. } = self;
 
-        let keys = unsafe { Self::keys(key, len) };
+        let keys = unsafe { keys.as_items().as_ref() };
         f.debug_struct("KeyValueSlices")
             .field("keys", &keys)
             .field("values", values)
@@ -197,14 +194,10 @@ where
     for<'ctx, 'a> Slices<'ctx, 'a, V>: PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
-        let Self {
-            key,
-            len,
-            ref values,
-        } = *self;
+        let Self { keys, values, .. } = self;
 
-        let keys = unsafe { Self::keys(key, len) };
-        let other_keys = unsafe { Self::keys(other.key, other.len) };
+        let keys = unsafe { keys.as_items().as_ref() };
+        let other_keys = unsafe { other.keys.as_items().as_ref() };
 
         let other = (other_keys, &other.values);
         (keys, values) == other
@@ -228,14 +221,10 @@ where
     for<'ctx, 'a> Slices<'ctx, 'a, V>: PartialOrd,
 {
     fn partial_cmp(&self, other: &Self) -> Option<cmp::Ordering> {
-        let Self {
-            key,
-            len,
-            ref values,
-        } = *self;
+        let Self { keys, values, .. } = self;
 
-        let keys = unsafe { Self::keys(key, len) };
-        let other_keys = unsafe { Self::keys(other.key, other.len) };
+        let keys = unsafe { keys.as_items().as_ref() };
+        let other_keys = unsafe { other.keys.as_items().as_ref() };
 
         let other = (other_keys, &other.values);
         (keys, values).partial_cmp(&other)
@@ -250,14 +239,10 @@ where
     for<'ctx, 'a> Slices<'ctx, 'a, V>: Ord,
 {
     fn cmp(&self, other: &Self) -> cmp::Ordering {
-        let Self {
-            key,
-            len,
-            ref values,
-        } = *self;
+        let Self { keys, values, .. } = self;
 
-        let keys = unsafe { Self::keys(key, len) };
-        let other_keys = unsafe { Self::keys(other.key, other.len) };
+        let keys = unsafe { keys.as_items().as_ref() };
+        let other_keys = unsafe { other.keys.as_items().as_ref() };
 
         let other = (other_keys, &other.values);
         (keys, values).cmp(&other)
@@ -272,13 +257,9 @@ where
     for<'ctx, 'a> Slices<'ctx, 'a, V>: Hash,
 {
     fn hash<H: hash::Hasher>(&self, state: &mut H) {
-        let Self {
-            key,
-            len,
-            ref values,
-        } = *self;
+        let Self { keys, values, .. } = self;
 
-        let keys = unsafe { Self::keys(key, len) };
+        let keys = unsafe { keys.as_items().as_ref() };
         (keys, values).hash(state);
     }
 }
@@ -292,13 +273,17 @@ where
     #[inline]
     fn clone(&self) -> Self {
         let Self {
-            key,
-            len,
+            keys,
+            marker,
             ref values,
         } = *self;
 
         let values = values.clone();
-        Self { key, len, values }
+        Self {
+            keys,
+            values,
+            marker,
+        }
     }
 }
 

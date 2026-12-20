@@ -79,7 +79,7 @@ petgraph = { version = "0.8", default-features = false }
 rustc-hash = { version = "2.1", default-features = false }
 hashbrown = { version = "0.17", default-features = false }
 arrayvec = { version = "0.7", default-features = false }
-itertools = { version = "0.15", default-features = false }
+itertools = { version = "0.16", default-features = false }
 num-traits = { version = "0.2", default-features = false }
 polonius-the-crab = { version = "0.6", default-features = false }
 bytemuck = { version = "1.25", default-features = false }
@@ -95,14 +95,14 @@ dotenvy = { version = "0.15" }
 crossterm = { version = "0.29" }
 dhat = { version = "0.3" }
 winit = { version = "0.30" }
-egui = { version = "0.37", features = ["default_fonts"] }
-egui-winit = { version = "0.37" }
-egui-wgpu = { version = "0.37", default-features = false }
+egui = { version = "0.38", features = ["default_fonts"] }
+egui-winit = { version = "0.38" }
+egui-wgpu = { version = "0.38", default-features = false }
 rand = { version = "0.10" }
 
 [patch.crates-io]
-cargo-gpu-install = { git = "https://github.com/Rust-GPU/rust-gpu", rev = "60d1e2541ea55c82e1024b8d6969573736f062a5" }
-spirv-std = { git = "https://github.com/Rust-GPU/rust-gpu", rev = "60d1e2541ea55c82e1024b8d6969573736f062a5" }
+cargo-gpu-install = { git = "https://github.com/Rust-GPU/rust-gpu", rev = "d61f8dea6da90c68b5c88b64d943e78ddbdcd03f" }
+spirv-std = { git = "https://github.com/Rust-GPU/rust-gpu", rev = "d61f8dea6da90c68b5c88b64d943e78ddbdcd03f" }
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [

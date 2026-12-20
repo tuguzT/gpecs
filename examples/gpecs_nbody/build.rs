@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let shader_crate_path = shader_crate
         .manifest_path
         .parent()
-        .expect("manifest path of target shader crate shoyld have a parent");
+        .expect("manifest path of target shader crate should have a parent");
 
     let backend_args = Install::from_shader_crate(shader_crate_path.into());
     let backend = backend_args.run()?;

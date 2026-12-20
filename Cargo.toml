@@ -41,8 +41,8 @@ version = "0.0.0"
 authors = ["tuguzT <timurka.tugushev@gmail.com>"]
 license = "MIT OR Apache-2.0"
 edition = "2024"
-# stable counterpart of nightly-2026-04-11, which is required for Rust-GPU project
-rust-version = "1.99.0"
+# stable counterpart of nightly-2026-09-05, which is required for Rust-GPU project
+rust-version = "1.100.0"
 
 [workspace.dependencies]
 # main crates

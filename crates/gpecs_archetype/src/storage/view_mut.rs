@@ -146,17 +146,15 @@ where
 
     #[inline]
     pub fn as_view(&self) -> ArchetypeStorageView<'_, '_, T, S> {
-        let Self { inner, .. } = self;
+        let Self { inner, .. } = *self;
 
-        let inner = inner.clone().cast_const();
+        let inner = inner.cast_const();
         unsafe { ArchetypeStorageView::from_inner(inner) }
     }
 
     #[inline]
     pub fn as_mut_view(&mut self) -> ArchetypeStorageViewMut<'_, '_, T, S> {
-        let Self { inner, .. } = self;
-
-        let inner = inner.clone();
+        let Self { inner, .. } = *self;
         unsafe { ArchetypeStorageViewMut::from_inner(inner) }
     }
 

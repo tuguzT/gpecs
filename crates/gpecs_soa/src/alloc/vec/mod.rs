@@ -530,9 +530,9 @@ where
 
         let Self { buffer, .. } = self;
         let (context, ptrs) = buffer.as_ptrs_with_context();
-        let dst = unsafe { context.nonnull_ptrs_add(ptrs.clone(), index) };
+        let dst = unsafe { context.nonnull_ptrs_add(ptrs, index) };
 
-        let ptrs_into = context.nonnull_ptrs_as_mut_ptrs(dst.clone());
+        let ptrs_into = context.nonnull_ptrs_as_mut_ptrs(dst);
         let result = f(context, ptrs_into);
 
         unsafe {
@@ -577,11 +577,11 @@ where
         let (context, ptrs) = buffer.as_ptrs_with_context();
         let dst = unsafe { context.nonnull_ptrs_add(ptrs, index) };
 
-        let ptrs_into = context.nonnull_ptrs_as_mut_ptrs(dst.clone());
+        let ptrs_into = context.nonnull_ptrs_as_mut_ptrs(dst);
         let result = f(context, ptrs_into);
 
         unsafe {
-            let src = context.nonnull_ptrs_add(dst.clone(), 1);
+            let src = context.nonnull_ptrs_add(dst, 1);
             context.nonnull_ptrs_copy_forward(src, dst, len - index - 1);
         }
 
@@ -668,7 +668,7 @@ where
             let (context, ptrs) = self.buffer.as_ptrs_with_context();
             let ptrs = unsafe { context.nonnull_ptrs_add(ptrs, index) };
 
-            let src = ptrs.clone();
+            let src = ptrs;
             let dst = unsafe { context.nonnull_ptrs_add(ptrs, 1) };
             unsafe { context.nonnull_ptrs_copy_forward(src, dst, len - index) }
         }
@@ -694,7 +694,7 @@ where
 
                 if index < len {
                     let dst = unsafe { context.nonnull_ptrs_add(ptrs, index) };
-                    let src = unsafe { context.nonnull_ptrs_add(dst.clone(), 1) };
+                    let src = unsafe { context.nonnull_ptrs_add(dst, 1) };
                     unsafe { context.nonnull_ptrs_copy_backward(src, dst, len - index) }
                 }
             }
@@ -795,13 +795,13 @@ where
         };
 
         let (context, slices) = set_len_on_drop.vec.as_mut_slice_ptrs_with_context();
-        let dst = context.mut_slice_ptrs_as_mut_ptrs(slices.clone());
+        let dst = context.mut_slice_ptrs_as_mut_ptrs(slices);
 
         let slices = context.slice_ptrs_cast_const(slices);
         let slices = unsafe { get_unchecked::<T, _>(context, slices, range) };
         for src in IterPtrs::<T>::new(context, slices) {
             unsafe {
-                let dst = context.mut_ptrs_add(dst.clone(), set_len_on_drop.local_len);
+                let dst = context.mut_ptrs_add(dst, set_len_on_drop.local_len);
                 context.ptrs_clone_to_uninit(src, dst);
             }
             set_len_on_drop.local_len += 1;
@@ -854,12 +854,12 @@ where
         };
 
         let (context, slices) = set_len_on_drop.vec.as_mut_slice_ptrs_with_context();
-        let dst = context.mut_slice_ptrs_as_mut_ptrs(slices.clone());
+        let dst = context.mut_slice_ptrs_as_mut_ptrs(slices);
 
         let slices = context.slice_ptrs_cast_const(slices);
         for src in IterPtrs::<T>::new(context, slices) {
             unsafe {
-                let dst = context.mut_ptrs_add(dst.clone(), set_len_on_drop.local_len);
+                let dst = context.mut_ptrs_add(dst, set_len_on_drop.local_len);
                 context.ptrs_clone_to_uninit(src, dst);
             }
             set_len_on_drop.local_len += 1;
@@ -959,7 +959,7 @@ where
                     let (context, ptrs) = v.as_mut_ptrs_with_context();
                     // SAFETY: Trailing unchecked items must be valid since we never touch them.
                     unsafe {
-                        let src = context.ptrs_cast_const(ptrs.clone());
+                        let src = context.ptrs_cast_const(ptrs);
                         let src = context.ptrs_add(src, processed_len);
                         let dst = context.mut_ptrs_add(ptrs, processed_len - deleted_cnt);
                         context.ptrs_copy_forward(src, dst, original_len - processed_len);
@@ -989,9 +989,9 @@ where
             while g.processed_len != original_len {
                 let (context, ptrs) = g.v.as_mut_ptrs_with_context();
                 // SAFETY: Unchecked element must be valid.
-                let cur = unsafe { context.mut_ptrs_add(ptrs.clone(), g.processed_len) };
+                let cur = unsafe { context.mut_ptrs_add(ptrs, g.processed_len) };
                 let res = unsafe {
-                    let cur = context.mut_refs_from_mut_ptrs(cur.clone());
+                    let cur = context.mut_refs_from_mut_ptrs(cur);
                     !f(context, cur)
                 };
                 if res {

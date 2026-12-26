@@ -257,7 +257,7 @@ where
                 if tail != start {
                     let (context, ptrs) = vec.as_mut_ptrs_with_context();
 
-                    let src = context.ptrs_cast_const(ptrs.clone());
+                    let src = context.ptrs_cast_const(ptrs);
                     let src = unsafe { context.ptrs_add(src, tail) };
                     let dst = unsafe { context.mut_ptrs_add(ptrs, start) };
                     unsafe { context.ptrs_copy_forward(src, dst, tail_len) }
@@ -303,7 +303,7 @@ where
         // it from the original vec but also avoid creating a &mut to the front since that could
         // invalidate raw pointers to it which some unsafe code might rely on.
         let (context, vec_ptrs) = unsafe { vec.as_mut() }.as_mut_ptrs_with_context();
-        let origin = context.ptrs_cast_const(vec_ptrs.clone());
+        let origin = context.ptrs_cast_const(vec_ptrs);
 
         unsafe {
             let drop_offset = context.ptrs_offset_from(drop_ptrs, origin);

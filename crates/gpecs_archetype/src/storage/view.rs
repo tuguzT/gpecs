@@ -128,9 +128,7 @@ where
 
     #[inline]
     pub fn as_view(&self) -> ArchetypeStorageView<'_, '_, T, S> {
-        let Self { inner, .. } = self;
-
-        let inner = inner.clone();
+        let Self { inner, .. } = *self;
         unsafe { ArchetypeStorageView::from_inner(inner) }
     }
 
@@ -192,7 +190,7 @@ where
     #[inline]
     pub fn contains(&self, entity: Entity) -> bool {
         let Self { inner, .. } = self;
-        unsafe { inner.clone().as_ref_unchecked() }.contains_key(entity.into())
+        unsafe { inner.as_ref_unchecked() }.contains_key(entity.into())
     }
 
     #[inline]
@@ -404,10 +402,7 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { inner, .. } = self;
-
-        let inner = inner.clone();
-        unsafe { Self::from_inner(inner) }
+        *self
     }
 }
 
@@ -415,7 +410,6 @@ impl<T, S> Copy for ArchetypeStorageView<'_, '_, T, S>
 where
     T: ErasedArchetypeSoa + ?Sized,
     S: SparseItem<Index = u32, Epoch = ()>,
-    for<'a> T::Archetype<'a>: Copy,
 {
 }
 

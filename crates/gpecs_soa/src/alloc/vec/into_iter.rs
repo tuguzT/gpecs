@@ -76,14 +76,14 @@ where
     #[inline]
     pub fn as_ptrs_with_context(&self) -> (&T::Context, Ptrs<'_, T>) {
         let Self {
-            ref ptrs,
             ref buffer,
+            ptrs,
             start,
             ..
         } = *self;
 
         let context = buffer.context();
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         let ptrs = unsafe { context.nonnull_ptrs_add(ptrs, start) };
         let ptrs = context.nonnull_ptrs_as_ptrs(ptrs);
         (context, ptrs)
@@ -98,14 +98,14 @@ where
     #[inline]
     pub fn as_mut_ptrs_with_context(&mut self) -> (&T::Context, MutPtrs<'_, T>) {
         let Self {
-            ref ptrs,
             ref buffer,
+            ptrs,
             start,
             ..
         } = *self;
 
         let context = buffer.context();
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         let ptrs = unsafe { context.nonnull_ptrs_add(ptrs, start) };
         let ptrs = context.nonnull_ptrs_as_mut_ptrs(ptrs);
         (context, ptrs)
@@ -344,14 +344,14 @@ where
         }
 
         let Self {
-            ref ptrs,
+            ptrs,
             ref buffer,
             ref mut start,
             ..
         } = *self;
 
         let context = buffer.context();
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         let ptrs = unsafe { Self::post_inc_start(start, ptrs, context, 1) };
 
         let item = unsafe { context.nonnull_ptrs_read(ptrs) };
@@ -380,14 +380,14 @@ where
         }
 
         let Self {
-            ref ptrs,
+            ptrs,
             ref buffer,
             ref mut start,
             ..
         } = *self;
 
         let context = buffer.context();
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         unsafe { Self::post_inc_start(start, ptrs, context, n) };
         self.next()
     }
@@ -410,10 +410,7 @@ where
         }
 
         let Self {
-            ref ptrs,
-            start,
-            end,
-            ..
+            ptrs, start, end, ..
         } = self;
 
         // this implementation consists of the following optimizations compared to the
@@ -429,7 +426,7 @@ where
         loop {
             // SAFETY: the loop iterates `i in start..end`, which always is in bounds of
             // the slice allocation
-            let ptrs = ptrs.clone().into_inner();
+            let ptrs = ptrs.into_inner();
             let ptrs = unsafe { context.nonnull_ptrs_add(ptrs, i) };
             let item = unsafe { context.nonnull_ptrs_read(ptrs) };
             acc = f(acc, item);
@@ -559,14 +556,14 @@ where
         }
 
         let Self {
-            ref ptrs,
+            ptrs,
             ref buffer,
             ref mut end,
             ..
         } = *self;
 
         let context = buffer.context();
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         let ptrs = unsafe { Self::pre_dec_end(end, ptrs, context, 1) };
 
         let item = unsafe { context.nonnull_ptrs_read(ptrs) };
@@ -581,14 +578,14 @@ where
         }
 
         let Self {
-            ref ptrs,
+            ptrs,
             ref buffer,
             ref mut end,
             ..
         } = *self;
 
         let context = buffer.context();
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         unsafe { Self::pre_dec_end(end, ptrs, context, n) };
         self.next_back()
     }

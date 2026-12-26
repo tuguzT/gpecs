@@ -611,7 +611,7 @@ where
     T: SoaRead<'a, R> + SoaWrite<W> + ?Sized,
 {
     let result = unsafe {
-        let src = context.ptrs_cast_const(dst.clone());
+        let src = context.ptrs_cast_const(dst);
         context.ptrs_read(src)
     };
     let slot = ManuallyDrop::new(result);

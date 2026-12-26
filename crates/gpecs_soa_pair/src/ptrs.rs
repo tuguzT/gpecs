@@ -223,10 +223,7 @@ where
     P: ConstSlicePtrAtIndex<Item = K>,
 {
     fn clone(&self) -> Self {
-        let Self { key, ref value } = *self;
-
-        let value = value.clone();
-        Self { key, value }
+        *self
     }
 }
 
@@ -234,6 +231,5 @@ impl<K, V, P> Copy for KeyValuePtrs<'_, K, V, P>
 where
     V: SoaRaw + ?Sized,
     P: ConstSlicePtrAtIndex<Item = K>,
-    for<'ctx> Ptrs<'ctx, V>: Copy,
 {
 }

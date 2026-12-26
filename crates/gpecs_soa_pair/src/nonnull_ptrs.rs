@@ -356,10 +356,7 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { key, ref value } = *self;
-
-        let value = value.clone();
-        Self { key, value }
+        *self
     }
 }
 
@@ -367,6 +364,5 @@ impl<K, V, P> Copy for KeyValueNonNullPtrs<'_, K, V, P>
 where
     V: SoaRaw + ?Sized,
     P: NonNullSlicePtrAtIndex<Item = K>,
-    for<'ctx> NonNullPtrs<'ctx, V>: Copy,
 {
 }

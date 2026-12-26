@@ -34,7 +34,7 @@ where
             for (index, src) in self.iter_ptrs().enumerate() {
                 set_len_on_drop.local_len = index;
 
-                let dst = unsafe { context.mut_ptrs_add(dst.clone(), index) };
+                let dst = unsafe { context.mut_ptrs_add(dst, index) };
                 unsafe { context.ptrs_clone_to_uninit(src, dst) }
             }
         }

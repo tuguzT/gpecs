@@ -86,24 +86,11 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let inner = self.as_inner().clone();
-        Self::new(inner)
-    }
-
-    #[inline]
-    fn clone_from(&mut self, source: &Self) {
-        let inner = self.as_inner_mut();
-        let source = source.as_inner();
-        inner.clone_from(source);
+        *self
     }
 }
 
-impl<T> Copy for SliceNonNullPtrs<'_, T>
-where
-    T: SoaRaw + ?Sized,
-    Inner<'static, T>: Copy,
-{
-}
+impl<T> Copy for SliceNonNullPtrs<'_, T> where T: SoaRaw + ?Sized {}
 
 impl<'ctx, T> PartialEq for SliceNonNullPtrs<'ctx, T>
 where

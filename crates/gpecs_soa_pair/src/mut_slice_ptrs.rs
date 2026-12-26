@@ -243,10 +243,7 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { keys, ref values } = *self;
-
-        let values = values.clone();
-        Self { keys, values }
+        *self
     }
 }
 
@@ -254,6 +251,5 @@ impl<K, V, P> Copy for KeyValueMutSlicePtrs<'_, K, V, P>
 where
     V: SoaRaw + ?Sized,
     P: MutSlicePtrAtIndex<Item = K>,
-    for<'ctx> SliceMutPtrs<'ctx, V>: Copy,
 {
 }

@@ -117,7 +117,7 @@ where
     #[inline]
     pub fn as_view_ptrs_with_context(&self) -> (&T::Context, SoaViewPtrs<'_, T>) {
         let Self { ptrs, .. } = self;
-        (ptrs.context(), ptrs.clone())
+        (ptrs.context(), *ptrs)
     }
 
     #[inline]
@@ -318,7 +318,7 @@ where
     pub fn into_par_iter_with_context(
         self,
     ) -> (&'ctx T::Context, crate::slices::ParIter<'ctx, 'a, T>) {
-        let (context, _, _) = self.clone().into_parts();
+        let (context, _, _) = self.into_parts();
         let iter = crate::slices::ParIter::new(self);
         (context, iter)
     }
@@ -486,19 +486,11 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { ptrs, .. } = self;
-
-        let ptrs = ptrs.clone();
-        unsafe { Self::from_view_ptrs(ptrs) }
+        *self
     }
 }
 
-impl<T> Copy for SoaView<'_, '_, T>
-where
-    T: SoaRaw + ?Sized,
-    for<'a> Ptrs<'a, T>: Copy,
-{
-}
+impl<T> Copy for SoaView<'_, '_, T> where T: SoaRaw + ?Sized {}
 
 impl<T, U, I> Index<I> for SoaView<'_, '_, T>
 where

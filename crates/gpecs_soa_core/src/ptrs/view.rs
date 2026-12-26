@@ -86,11 +86,9 @@ where
 
     #[inline]
     pub fn as_ptrs_with_context(&self) -> (&T::Context, Ptrs<'_, T>) {
-        let Self {
-            context, ref ptrs, ..
-        } = *self;
+        let Self { context, ptrs, .. } = *self;
 
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         (context, ptrs)
     }
 
@@ -116,13 +114,9 @@ where
 
     #[inline]
     pub fn as_slice_ptrs_with_context(&self) -> (&T::Context, SlicePtrs<'_, T>) {
-        let Self {
-            context,
-            len,
-            ref ptrs,
-        } = *self;
+        let Self { context, len, ptrs } = *self;
 
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         let slices = context.slice_ptrs_from_raw_parts(ptrs, len);
         (context, slices)
     }
@@ -188,7 +182,7 @@ where
         let Self { ptrs, context, len } = self;
 
         let ptrs = ptrs.into_inner();
-        let left = unsafe { Self::from_parts(context, ptrs.clone(), mid) };
+        let left = unsafe { Self::from_parts(context, ptrs, mid) };
         let right = unsafe {
             let ptrs = context.ptrs_add(ptrs, mid);
             Self::from_parts(context, ptrs, len.unchecked_sub(mid))
@@ -232,23 +226,11 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self {
-            ref ptrs,
-            context,
-            len,
-        } = *self;
-
-        let ptrs = ptrs.clone().into_inner();
-        unsafe { Self::from_parts(context, ptrs, len) }
+        *self
     }
 }
 
-impl<T> Copy for SoaViewPtrs<'_, T>
-where
-    T: SoaRaw + ?Sized,
-    for<'ctx> Ptrs<'ctx, T>: Copy,
-{
-}
+impl<T> Copy for SoaViewPtrs<'_, T> where T: SoaRaw + ?Sized {}
 
 impl<T> PartialEq for SoaViewPtrs<'_, T>
 where

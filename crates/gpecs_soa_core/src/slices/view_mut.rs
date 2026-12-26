@@ -148,7 +148,7 @@ where
     #[inline]
     pub fn as_view_ptrs_with_context(&self) -> (&T::Context, SoaViewPtrs<'_, T>) {
         let Self { ptrs, .. } = self;
-        (ptrs.context(), ptrs.clone().cast_const())
+        (ptrs.context(), ptrs.cast_const())
     }
 
     #[inline]
@@ -166,7 +166,7 @@ where
     #[inline]
     pub fn as_mut_view_ptrs_with_context(&mut self) -> (&T::Context, SoaViewMutPtrs<'_, T>) {
         let Self { ptrs, .. } = self;
-        (ptrs.context(), ptrs.clone())
+        (ptrs.context(), *ptrs)
     }
 
     #[inline]
@@ -608,7 +608,7 @@ where
     pub fn into_par_iter_with_context(
         self,
     ) -> (&'ctx T::Context, crate::slices::ParIterMut<'ctx, 'a, T>) {
-        let (context, _, _) = self.ptrs.clone().into_parts();
+        let (context, _, _) = self.ptrs.into_parts();
         let iter = crate::slices::ParIterMut::new(self);
         (context, iter)
     }
@@ -817,11 +817,11 @@ where
             let (context, ptrs, _) = me.as_view().into_parts();
             permutation.sort_unstable_by(|&a, &b| {
                 let a = unsafe {
-                    let ptrs = context.ptrs_add(ptrs.clone(), a);
+                    let ptrs = context.ptrs_add(ptrs, a);
                     context.refs_from_ptrs(ptrs)
                 };
                 let b = unsafe {
-                    let ptrs = context.ptrs_add(ptrs.clone(), b);
+                    let ptrs = context.ptrs_add(ptrs, b);
                     context.refs_from_ptrs(ptrs)
                 };
                 compare(a, b)
@@ -839,7 +839,7 @@ where
         self.sort_impl(permutation, |me, permutation| {
             let (context, ptrs, _) = me.as_view().into_parts();
             permutation.sort_unstable_by_key(|&index| unsafe {
-                let ptrs = context.ptrs_add(ptrs.clone(), index);
+                let ptrs = context.ptrs_add(ptrs, index);
                 let refs = context.refs_from_ptrs(ptrs);
                 f(refs)
             });
@@ -893,11 +893,11 @@ where
             let (context, ptrs, _) = me.as_view().into_parts();
             permutation.sort_by(|&a, &b| {
                 let a = unsafe {
-                    let ptrs = context.ptrs_add(ptrs.clone(), a);
+                    let ptrs = context.ptrs_add(ptrs, a);
                     context.refs_from_ptrs(ptrs)
                 };
                 let b = unsafe {
-                    let ptrs = context.ptrs_add(ptrs.clone(), b);
+                    let ptrs = context.ptrs_add(ptrs, b);
                     context.refs_from_ptrs(ptrs)
                 };
                 compare(a, b)
@@ -925,7 +925,7 @@ where
         self.sort_impl(permutation, |me, permutation| {
             let (context, ptrs, _) = me.as_view().into_parts();
             permutation.sort_by_key(|&index| unsafe {
-                let ptrs = context.ptrs_add(ptrs.clone(), index);
+                let ptrs = context.ptrs_add(ptrs, index);
                 let refs = context.refs_from_ptrs(ptrs);
                 f(refs)
             });
@@ -952,7 +952,7 @@ where
         self.sort_impl(permutation, |me, permutation| {
             let (context, ptrs, _) = me.as_view().into_parts();
             permutation.sort_by_cached_key(|&index| unsafe {
-                let ptrs = context.ptrs_add(ptrs.clone(), index);
+                let ptrs = context.ptrs_add(ptrs, index);
                 let refs = context.refs_from_ptrs(ptrs);
                 f(refs)
             });
@@ -1006,7 +1006,7 @@ where
 
         for index in 0..len {
             let (context, dst) = unsafe { self.get_unchecked_mut_with_context(index) };
-            unsafe { context.ptrs_drop_in_place(dst.clone()) }
+            unsafe { context.ptrs_drop_in_place(dst) }
 
             let src = unsafe { src.get_unchecked(index) };
             unsafe { context.ptrs_clone_to_uninit(src, dst) }

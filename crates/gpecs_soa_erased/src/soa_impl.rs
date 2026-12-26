@@ -17,7 +17,7 @@ use crate::{
 
 unsafe impl<T, D, P> SoaRawContext<ErasedSoa<T, D, P>> for ErasedSoaContext<D, P>
 where
-    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Clone>
+    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Copy>
         + ?Sized,
     P: SlicePtrsAtIndex,
 {
@@ -357,7 +357,7 @@ where
 
 unsafe impl<T, D, P> SoaRaw for ErasedSoa<T, D, P>
 where
-    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Clone>
+    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Copy>
         + ?Sized,
     P: SlicePtrsAtIndex,
 {
@@ -370,7 +370,7 @@ unsafe impl<'a, T, D, P>
     for ErasedSoaContext<D, P>
 where
     T: AlignedStorageFromLayout<Item: Clone, Error: Debug>,
-    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Clone>,
+    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Copy>,
     P: SlicePtrsAtIndex<Item = T::Item>,
 {
     #[inline]
@@ -405,7 +405,7 @@ unsafe impl<T, D, N, P> SoaWriteContext<ErasedSoa<T, D, P>, ErasedSoa<T, N, P>>
     for ErasedSoaContext<D, P>
 where
     T: AlignedStorage,
-    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Clone>,
+    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Copy>,
     N: FieldLayoutsOwned<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf>>,
     P: SlicePtrsAtIndex<Item = T::Item>,
 {
@@ -450,7 +450,7 @@ where
 
 unsafe impl<T, D, P> SoaAllocContext<ErasedSoa<T, D, P>> for ErasedSoaContext<D, P>
 where
-    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Clone>,
+    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Copy>,
     P: SlicePtrsAtIndex,
 {
     #[inline]
@@ -515,7 +515,7 @@ where
 
 unsafe impl<'data, T, D, P> SoaContext<'data, ErasedSoa<T, D, P>> for ErasedSoaContext<D, P>
 where
-    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Clone>
+    D: CovariantFieldLayouts<Output: FieldLayoutsOwned<OutputItem: BufferOffsetsFromSelf> + Copy>
         + ?Sized,
     P: SlicePtrsAtIndex<Item: 'data>,
 {

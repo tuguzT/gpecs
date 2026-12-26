@@ -10,11 +10,7 @@ use gpecs_entity::{Entity, NoEpochEntity, NoEpochEntitySparseItem};
 use gpecs_sparse::{
     error::FromPartsError,
     item::{KeyValueSlices, SparseItem},
-    soa::{
-        identity::Identity,
-        slices::SoaView,
-        traits::{Ptrs, Slices},
-    },
+    soa::{identity::Identity, slices::SoaView, traits::Slices},
     view::EpochSparseView,
 };
 
@@ -225,10 +221,7 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { inner } = self;
-
-        let inner = inner.clone();
-        unsafe { Self::from_inner(inner) }
+        *self
     }
 }
 
@@ -236,7 +229,6 @@ impl<B, S> Copy for Bundles<'_, B, S>
 where
     B: Bundle,
     S: SparseItem<Index = u32, Epoch = ()>,
-    for<'ctx> Ptrs<'ctx, B>: Copy,
 {
 }
 

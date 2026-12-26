@@ -8,7 +8,7 @@ where
     T: ?Sized,
 {
     /// Collection of pointers to each stored field.
-    type Ptrs<'a>: Clone;
+    type Ptrs<'a>: Copy;
 
     /// Restricts [pointers](SoaRawContext::Ptrs) to each stored field
     /// to be covariant over generic lifetime.
@@ -41,7 +41,7 @@ where
     unsafe fn ptrs_offset_from(&self, ptrs: Self::Ptrs<'_>, origin: Self::Ptrs<'_>) -> isize;
 
     /// Collection of mutable pointers to each stored field.
-    type MutPtrs<'a>: Clone;
+    type MutPtrs<'a>: Copy;
 
     /// Restricts [mutable pointers](SoaRawContext::MutPtrs) to each stored field
     /// to be covariant over generic lifetime.
@@ -135,7 +135,7 @@ where
     unsafe fn ptrs_drop_in_place(&self, to_drop: Self::MutPtrs<'_>);
 
     /// Collection of non-null pointers to each stored field.
-    type NonNullPtrs<'a>: Clone;
+    type NonNullPtrs<'a>: Copy;
 
     /// Restricts [non-null pointers](SoaRawContext::NonNullPtrs) to each stored field
     /// to be covariant over generic lifetime.
@@ -272,7 +272,7 @@ where
     }
 
     /// Collection of slice pointers to each stored field.
-    type SlicePtrs<'a>: Clone;
+    type SlicePtrs<'a>: Copy;
 
     /// Restricts [slice pointers](SoaRawContext::SlicePtrs) to each stored field
     /// to be covariant over generic lifetime.
@@ -302,7 +302,7 @@ where
     fn slice_ptrs_as_ptrs<'a>(&'a self, slices: Self::SlicePtrs<'a>) -> Self::Ptrs<'a>;
 
     /// Collection of mutable slice pointers to each stored field.
-    type SliceMutPtrs<'a>: Clone;
+    type SliceMutPtrs<'a>: Copy;
 
     /// Restricts [mutable slice pointers](SoaRawContext::SliceMutPtrs) to each stored field
     /// to be covariant over generic lifetime.
@@ -370,13 +370,13 @@ where
         let len = self.mut_slice_ptrs_len(&slices);
         let ptrs = self.mut_slice_ptrs_as_mut_ptrs(slices);
         for index in 0..len {
-            let to_drop = unsafe { self.mut_ptrs_add(ptrs.clone(), index) };
+            let to_drop = unsafe { self.mut_ptrs_add(ptrs, index) };
             unsafe { self.ptrs_drop_in_place(to_drop) }
         }
     }
 
     /// Collection of non-null slice pointers to each stored field.
-    type SliceNonNullPtrs<'a>: Clone;
+    type SliceNonNullPtrs<'a>: Copy;
 
     /// Restricts [non-null slice pointers](SoaRawContext::SliceNonNullPtrs) to each stored field
     /// to be covariant over generic lifetime.

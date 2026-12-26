@@ -95,11 +95,9 @@ where
 
     #[inline]
     pub fn as_ptrs_with_context(&self) -> (&T::Context, Ptrs<'_, T>) {
-        let Self {
-            context, ref ptrs, ..
-        } = *self;
+        let Self { context, ptrs, .. } = *self;
 
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         let ptrs = context.ptrs_cast_const(ptrs);
         (context, ptrs)
     }
@@ -112,11 +110,9 @@ where
 
     #[inline]
     pub fn as_mut_ptrs_with_context(&mut self) -> (&T::Context, MutPtrs<'_, T>) {
-        let Self {
-            context, ref ptrs, ..
-        } = *self;
+        let Self { context, ptrs, .. } = *self;
 
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         (context, ptrs)
     }
 
@@ -157,13 +153,9 @@ where
 
     #[inline]
     pub fn as_slice_ptrs_with_context(&self) -> (&T::Context, SlicePtrs<'_, T>) {
-        let Self {
-            context,
-            len,
-            ref ptrs,
-        } = *self;
+        let Self { context, len, ptrs } = *self;
 
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         let ptrs = context.ptrs_cast_const(ptrs);
         let slices = context.slice_ptrs_from_raw_parts(ptrs, len);
         (context, slices)
@@ -177,13 +169,9 @@ where
 
     #[inline]
     pub fn as_mut_slice_ptrs_with_context(&mut self) -> (&T::Context, SliceMutPtrs<'_, T>) {
-        let Self {
-            context,
-            len,
-            ref ptrs,
-        } = *self;
+        let Self { context, len, ptrs } = *self;
 
-        let ptrs = ptrs.clone().into_inner();
+        let ptrs = ptrs.into_inner();
         let slices = context.mut_slice_ptrs_from_raw_parts(ptrs, len);
         (context, slices)
     }
@@ -312,7 +300,7 @@ where
         let Self { ptrs, context, len } = self;
 
         let ptrs = context.ptrs_cast_const(ptrs.into_inner());
-        let left = unsafe { SoaViewPtrs::from_parts(context, ptrs.clone(), mid) };
+        let left = unsafe { SoaViewPtrs::from_parts(context, ptrs, mid) };
         let right = unsafe {
             let ptrs = context.ptrs_add(ptrs, mid);
             SoaViewPtrs::from_parts(context, ptrs, len.unchecked_sub(mid))
@@ -325,7 +313,7 @@ where
         let Self { ptrs, context, len } = self;
 
         let ptrs = ptrs.into_inner();
-        let left = unsafe { Self::from_parts(context, ptrs.clone(), mid) };
+        let left = unsafe { Self::from_parts(context, ptrs, mid) };
         let right = unsafe {
             let ptrs = context.mut_ptrs_add(ptrs, mid);
             Self::from_parts(context, ptrs, len.unchecked_sub(mid))
@@ -337,7 +325,7 @@ where
     pub unsafe fn swap(&mut self, a: usize, b: usize) {
         let (context, slices) = self.as_mut_slice_ptrs_with_context();
 
-        let x = index_mut::<T, _>(context, slices.clone(), a);
+        let x = index_mut::<T, _>(context, slices, a);
         let y = index_mut::<T, _>(context, slices, b);
         if a == b {
             return;
@@ -349,7 +337,7 @@ where
     #[inline]
     pub unsafe fn swap_unchecked(&mut self, a: usize, b: usize) {
         let (context, slices) = self.as_mut_slice_ptrs_with_context();
-        let x = unsafe { get_unchecked_mut::<T, _>(context, slices.clone(), a) };
+        let x = unsafe { get_unchecked_mut::<T, _>(context, slices, a) };
         let y = unsafe { get_unchecked_mut::<T, _>(context, slices, b) };
         unsafe { context.ptrs_swap_nonoverlapping(x, y, 1) }
     }
@@ -402,23 +390,11 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self {
-            ref ptrs,
-            context,
-            len,
-        } = *self;
-
-        let ptrs = ptrs.clone().into_inner();
-        unsafe { Self::from_parts(context, ptrs, len) }
+        *self
     }
 }
 
-impl<T> Copy for SoaViewMutPtrs<'_, T>
-where
-    T: SoaRaw + ?Sized,
-    for<'ctx> MutPtrs<'ctx, T>: Copy,
-{
-}
+impl<T> Copy for SoaViewMutPtrs<'_, T> where T: SoaRaw + ?Sized {}
 
 impl<T> PartialEq for SoaViewMutPtrs<'_, T>
 where

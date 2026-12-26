@@ -1068,20 +1068,16 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { dense, sparse } = self;
-
-        let dense = dense.clone();
-        Self { dense, sparse }
+        *self
     }
 }
 
-impl<'ctx, 'a, K, V, S, P> Copy for EpochSparseView<'ctx, 'a, K, V, S, P>
+impl<K, V, S, P> Copy for EpochSparseView<'_, '_, K, V, S, P>
 where
     K: Key,
     V: SoaRaw + ?Sized,
     P: SlicePtrsAtIndex<Item = K>,
     S: SparseItem<Index = K::SparseIndex, Epoch = K::Epoch>,
-    SoaView<'ctx, 'a, KeyValuePair<K, V, P>>: Copy,
 {
 }
 

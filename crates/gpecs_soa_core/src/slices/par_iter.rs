@@ -65,9 +65,7 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { view } = self;
-
-        let view = view.clone();
+        let Self { view } = *self;
         Self::new(view)
     }
 }

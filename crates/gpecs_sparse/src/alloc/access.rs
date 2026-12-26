@@ -185,7 +185,7 @@ where
         let dst = match self {
             Self::ReadWrite(refs) => {
                 let ptrs = refs.into_ptrs();
-                unsafe { context.ptrs_drop_in_place(ptrs.clone()) }
+                unsafe { context.ptrs_drop_in_place(ptrs) }
                 ptrs
             }
             Self::WriteOnly(ptrs) => ptrs.into_inner(),

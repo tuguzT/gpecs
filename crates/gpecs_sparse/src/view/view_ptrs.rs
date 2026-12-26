@@ -401,11 +401,11 @@ where
 
     #[inline]
     pub unsafe fn get_unchecked_with_context(&self, key: K) -> (&V::Context, Ptrs<'_, V>) {
-        let Self { ref dense, sparse } = *self;
+        let Self { dense, sparse } = *self;
 
         let sparse_index = key.sparse_index();
         let (context, ptrs) =
-            unsafe { sparse_get_unchecked::<K, _, _>(dense.clone(), sparse, sparse_index) };
+            unsafe { sparse_get_unchecked::<K, _, _>(dense, sparse, sparse_index) };
 
         let (_, value) = ptrs.into_parts();
         (context, value)
@@ -446,10 +446,10 @@ where
         &self,
         sparse_index: K::SparseIndex,
     ) -> (&V::Context, P::Const, Ptrs<'_, V>) {
-        let Self { ref dense, sparse } = *self;
+        let Self { dense, sparse } = *self;
 
         let (context, ptrs) =
-            unsafe { sparse_get_unchecked::<K, _, _>(dense.clone(), sparse, sparse_index) };
+            unsafe { sparse_get_unchecked::<K, _, _>(dense, sparse, sparse_index) };
 
         let (key, value) = ptrs.into_parts();
         (context, key, value)
@@ -593,10 +593,7 @@ where
 {
     #[inline]
     fn clone(&self) -> Self {
-        let Self { ref dense, sparse } = *self;
-
-        let dense = dense.clone();
-        unsafe { Self::from_parts(dense, sparse) }
+        *self
     }
 }
 
@@ -606,7 +603,6 @@ where
     V: SoaRaw + ?Sized,
     P: SlicePtrsAtIndex<Item = K>,
     S: SparseItem<Index = K::SparseIndex, Epoch = K::Epoch>,
-    for<'ctx> Ptrs<'ctx, V>: Copy,
 {
 }
 
